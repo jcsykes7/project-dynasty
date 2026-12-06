@@ -147,6 +147,9 @@
   select{background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 8px;}
   input[type=text],textarea{background:#000;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;}
   textarea{min-height:90px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#0d0d0d;}
+  .stp{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;}
+  .stp .n{display:inline-block;background:var(--gold);color:#000;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;margin-right:8px;font-weight:700;letter-spacing:0;}
   .hash{font-family:'IBM Plex Mono',monospace;font-size:12.5px;word-break:break-all;background:#000;border:1px dashed var(--gold-dim);border-radius:8px;padding:8px 10px;color:var(--gold-soft);}
   .ok{color:var(--good);} .no{color:var(--bad);}
   .note{font-size:12.5px;color:var(--dim);}
@@ -536,12 +539,17 @@ function renderFlow(){
     if(S.mode==='official'){
       h += reasonNeeded ? `<p class="note ${'no'}">An official draw has already been run. A re-run is permanently logged with your reason.</p><input type="text" id="reason" placeholder="Reason for re-run (required)" style="margin-bottom:8px">` : '';
       h += `<button class="btn big" id="go">${reasonNeeded?'Re-run official draw: lock &amp; commit seed':'Lock field &amp; commit seed'}</button><p class="note" style="margin-top:6px">Locks the order and Two-Ball winner, then shows the seed fingerprint to post in the league chat.</p>`;
-    } else h += `<button class="btn big" id="go">Start practice draw</button><p class="note" style="margin-top:6px">Practice draws are logged and marked PRACTICE. Seed is revealed immediately.</p>`;
+    } else h += `<button class="btn big" id="go">Start practice draw</button><p class="note" style="margin-top:6px">Same steps as the official draw (fingerprint, then entropy) but logged as PRACTICE.</p>`;
   } else if(S.phase==='committed'){
-    h += `<div class="note" style="margin-bottom:4px"><b style="color:var(--ink)">Seed fingerprint (SHA-256)</b> &mdash; post this in the league chat now:</div><div class="hash" id="cmt">${S.commit}</div>
-      <div class="controls"><button class="btn ghost" id="cpC">Copy fingerprint</button><button class="btn ghost" id="disc">Discard commit</button></div>
-      <div style="margin-top:10px"><label class="note" for="ent"><b style="color:var(--ink)">Public entropy</b> (optional, recommended): after the fingerprint is posted, have the league supply a number or phrase.</label><input type="text" id="ent" placeholder="e.g. tonight&rsquo;s Powerball numbers" value="${esc(S.entropy)}"></div>
-      <button class="btn big" id="go" style="margin-top:10px">Begin the draw</button>`;
+    h += `<div class="step"><div class="stp"><span class="n">A</span>Post the fingerprint</div>
+      <div class="note" style="margin-bottom:6px">Paste this in the league chat <b>before</b> anything else. It locks in the secret seed without revealing it.</div>
+      <div class="hash" id="cmt">${S.commit}</div>
+      <div class="controls"><button class="btn ghost" id="cpC">Copy fingerprint</button><button class="btn ghost" id="disc">Discard</button></div></div>
+      <div class="step"><div class="stp"><span class="n">B</span>League entropy</div>
+      <div class="note" style="margin-bottom:6px">Once the fingerprint is posted, have <b>someone other than the commissioner</b> pick a number or phrase in the chat (a random number, tonight&rsquo;s Powerball, a dumb phrase&hellip;). It gets mixed into the seed, so nobody &mdash; including the commissioner &mdash; could have known the result in advance.</div>
+      <input type="text" id="ent" placeholder="Type exactly what was posted in the chat" value="${esc(S.entropy)}" autocomplete="off">
+      <div class="note" id="entBy" style="margin-top:6px"></div></div>
+      <button class="btn big" id="go" style="margin-top:10px">Lock in &amp; begin the draw</button>`;
   } else if(S.phase==='drawing'){
     const k=S.picks.length+1; h += `<button class="btn big" id="go"${S.busy?' disabled':''}>${S.busy?'Drawing…':'Draw pick '+pickLabel(1,k)}</button>`
       + `<p class="note" style="margin-top:6px">Fingerprint: <span class="mono">${S.commit.slice(0,16)}…</span>${S.entropy?' · entropy locked in':''}</p>`;
@@ -552,6 +560,7 @@ function renderFlow(){
   const go=$('#go'); if(go) go.onclick=onMain;
   if($('#cpC')) $('#cpC').onclick=()=>copy(S.commit,$('#cpC'));
   if($('#disc')) $('#disc').onclick=discard;
+  if($('#ent')){ const upd=()=>{ const v=$('#ent').value.trim(); $('#go').innerHTML = v?'Lock in entropy &amp; begin the draw':'Begin without entropy'; $('#entBy').innerHTML = v?'Will mix in: <b style="color:var(--gold-soft)">'+esc(v)+'</b>':'No entropy yet. You can still draw, but the record will show none was used.'; S.entropy=$('#ent').value; }; $('#ent').oninput=upd; upd(); }
 }
 function copy(text, btn){ (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).catch(()=>{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); });
   if(btn){ const o=btn.textContent; btn.textContent='Copied ✓'; setTimeout(()=>btn.textContent=o,1400); } }
@@ -565,7 +574,7 @@ async function onMain(){
     if(S.mode==='official' && usedOfficial()>0 && reason.trim().length<3){ $('#reason').focus(); return; }
     S.seed = randHex(32); S.commit = sha256hex(S.seed); S.teams = lotTeams();
     S.entry = newEntry(S.mode, reason.trim());
-    if(S.mode==='practice'){ S.entropy=''; startDrawing(); } else { S.phase='committed'; renderAll(); }
+    S.phase='committed'; renderAll();
   } else if(S.phase==='committed'){
     S.entropy = ($('#ent')||{}).value || ''; startDrawing();
   } else if(S.phase==='drawing'){
@@ -575,7 +584,7 @@ async function onMain(){
 function startDrawing(){
   S.phase='drawing'; S.entry.status='drawing'; S.entry.entropy=S.entropy; saveLog();
   S.drawer = makeDrawer(S.teams, finalSeed(S.seed, S.entropy)); loadMachine(S.drawer.pool); renderAll();
-  setStrip('UP NEXT','Pick 1.01','','idle'); goLive();
+  setStrip('UP NEXT','Pick 1.01', S.entropy?'Entropy: '+S.entropy:'No league entropy','idle'); goLive();
 }
 function setStrip(pk, tn, mg, mode){
   const r=$('#reveal'); $('#rvPick').textContent=pk; $('#rvTeam').textContent=tn; $('#rvMgr').innerHTML=mg?esc(mg):'&nbsp;';
@@ -590,12 +599,12 @@ async function drawNext(){
   setStrip('NOW DRAWING · PICK '+pickLabel(1,k), first?'For the #1 overall pick…':'Drawing…', '', 'wait');
   // suspense (pick 1.01 gets a long crescendo with the lights down)
   if(first && !reduced){ document.body.classList.add('spot'); $('#dim').classList.add('on'); }
-  const sus = reduced?500:(quick?(first?2500:1400):(first?8000:3600)); agit=first?2:3;
+  const sus = reduced?500:(quick?(first?2500:1400):(first?13000:7000)); agit=1.6;
   let rolling=true; const t0r=performance.now();
   (async()=>{ while(rolling){ const p=Math.min(1,(performance.now()-t0r)/sus);
-    if(first) agit=2+2.5*p;
-    tone(260+Math.random()*400+(first?p*500:0),0.05,'square',first?0.015+p*0.035:0.02);
-    await sleep(first?Math.max(28,150-120*p):90); } })();
+    const e=p*p; agit=1.6+(first?3:2.4)*e;
+    tone(240+Math.random()*300+e*(first?700:450),0.05,'square',0.012+e*(first?0.04:0.025));
+    await sleep(Math.max(26,(first?220:180)-(first?194:150)*e)); } })();
   await sleep(sus); rolling=false; agit=1;
   // selected ball glides to centre
   const glide = reduced?10:(quick?500:(first?1800:1100));
