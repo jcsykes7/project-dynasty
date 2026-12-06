@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Dynasty — Rookie Draft Lottery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#F0EDE6; --paper:#0A0A0A; --raised:#141414; --panel:#1A1A1A;
+    --gold:#FF9B00; --gold-soft:#FFD214; --gold-dim:#E07800;
+    --dim:rgba(255,255,255,0.68); --faint:rgba(255,255,255,0.12); --line:rgba(255,255,255,0.10);
+    --good:#4CD97B; --bad:#FF5A4D;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding-top:52px;background:radial-gradient(1200px 600px at 50% -10%,#2a1a00 0%,#0A0A0A 60%) fixed;color:var(--ink);
+    font-family:'Space Grotesk',system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
+  a{color:var(--gold-soft);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,32px);background:#000;border-bottom:1px solid var(--gold-dim);}
+  .topbar b{letter-spacing:.14em;text-transform:uppercase;font-size:14px;color:var(--gold);}
+  .topbar a{font-size:13px;text-decoration:none;color:var(--ink);opacity:.85;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 80px;}
+  .hero{text-align:center;padding:30px 0 18px;}
+  .hero .kicker{font-family:'IBM Plex Mono',monospace;color:var(--gold);letter-spacing:.32em;font-size:12px;text-transform:uppercase;}
+  .hero h1{margin:6px 0 4px;font-size:clamp(30px,6vw,58px);line-height:1.05;letter-spacing:.02em;text-transform:uppercase;
+    background:linear-gradient(180deg,#fff2b0 0%,var(--gold-soft) 35%,var(--gold) 70%,var(--gold-dim) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,155,0,.35));}
+  .hero p{margin:0;color:var(--dim);font-size:14px;}
+  .card{background:linear-gradient(180deg,var(--panel),var(--raised));border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 18px;box-shadow:0 12px 30px rgba(0,0,0,.5);}
+  .card h2{margin:0 0 4px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-family:'IBM Plex Mono',monospace;}
+  .card h2 .n{display:inline-block;background:var(--gold);color:#000;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;margin-right:8px;letter-spacing:0;font-weight:700;}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 12px;}
+  .stage{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:20px;align-items:start;}
+  @media(max-width:900px){.stage{grid-template-columns:1fr;}}
+  /* machine */
+  .machine{position:relative;border-radius:18px;padding:10px;background:radial-gradient(circle at 50% 35%,#2b1b05,#0b0b0b 70%);border:1px solid var(--gold-dim);
+    box-shadow:0 0 0 2px #000,0 0 40px rgba(255,155,0,.25),inset 0 0 40px rgba(0,0,0,.8);}
+  .machine canvas{width:100%;aspect-ratio:1/1;display:block;}
+  .reveal{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;padding:14px 10px;border-radius:12px;
+    background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.88));opacity:0;transform:translateY(14px);transition:all .45s ease;pointer-events:none;}
+  .reveal.on{opacity:1;transform:none;}
+  .reveal .pk{font-family:'IBM Plex Mono',monospace;color:var(--gold);letter-spacing:.3em;font-size:13px;}
+  .reveal .tn{font-size:clamp(24px,5vw,34px);font-weight:700;line-height:1.1;margin:4px 0 2px;
+    background:linear-gradient(180deg,#fff,var(--gold-soft));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .reveal .mg{color:var(--dim);font-size:13px;}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;}
+  button,select,input[type=text],textarea{font:inherit;color:var(--ink);}
+  .btn{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#000;border:0;border-radius:10px;padding:11px 18px;font-weight:700;letter-spacing:.04em;cursor:pointer;
+    box-shadow:0 0 22px rgba(255,155,0,.35);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:500;padding:8px 12px;font-size:13px;}
+  .btn.big{width:100%;font-size:17px;padding:14px;}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .seg label{padding:7px 12px;font-size:13px;cursor:pointer;color:var(--dim);}
+  .seg input{display:none;}
+  .seg input:checked+span{color:#000;}
+  .seg label:has(input:checked){background:var(--gold);color:#000;font-weight:700;}
+  .chk{font-size:13px;color:var(--dim);display:inline-flex;gap:6px;align-items:center;cursor:pointer;}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:99px;background:#000;border:1px solid var(--line);transition:opacity .4s;}
+  .chip i{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .chip.out{opacity:.25;text-decoration:line-through;}
+  /* board */
+  .tabs{display:flex;gap:6px;margin-bottom:10px;}
+  .tabs button{background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer;color:var(--dim);font-size:13px;}
+  .tabs button.on{background:var(--gold);color:#000;font-weight:700;border-color:var(--gold);}
+  ol.board{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+  .row{display:grid;grid-template-columns:54px 40px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#0d0d0d;border:1px solid var(--line);position:relative;overflow:hidden;}
+  .row .pick{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--gold);font-size:17px;}
+  .logo{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;border:2px solid rgba(255,255,255,.25);}
+  .nm{font-weight:700;line-height:1.15;}
+  .via{font-size:12px;color:var(--dim);}
+  .via.traded{color:var(--gold-soft);}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);text-align:right;line-height:1.3;}
+  .row.lot{border-color:rgba(255,155,0,.45);}
+  .row.tbd .nm{color:rgba(255,255,255,.28);}
+  .row.tbd .logo{background:repeating-linear-gradient(45deg,#222,#222 6px,#2c2c2c 6px,#2c2c2c 12px)!important;color:#777;}
+  .row.tbd::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,210,20,.10) 50%,transparent 70%);animation:shine 2.4s infinite;}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .row.fill{animation:flash 1.6s ease;}
+  @keyframes flash{0%{background:var(--gold);transform:scale(1.03);}100%{background:#0d0d0d;transform:none;}}
+  /* setup */
+  .setup{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:900px){.setup{grid-template-columns:1fr;}}
+  ol.order{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+  .ord{display:grid;grid-template-columns:22px 26px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:#0d0d0d;border:1px solid var(--line);cursor:grab;}
+  .ord.over{border-color:var(--gold);box-shadow:0 -2px 0 var(--gold);}
+  .ord.lot{border-color:rgba(255,155,0,.4);}
+  .ord .h{color:var(--dim);}
+  .ord .r{font-family:'IBM Plex Mono',monospace;color:var(--dim);font-size:12px;}
+  .ord small{color:var(--dim);font-size:11.5px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;}
+  .mv button{background:#000;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:1px 7px;cursor:pointer;}
+  .locked .ord{cursor:default;opacity:.8;} .locked .mv{visibility:hidden;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
+  th{color:var(--dim);font-weight:500;font-size:12px;}
+  td select{background:#000;border:1px solid var(--line);border-radius:6px;padding:3px;max-width:130px;font-size:12px;}
+  td select.chg{border-color:var(--gold);color:var(--gold-soft);}
+  select{background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 8px;}
+  input[type=text],textarea{background:#000;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;}
+  textarea{min-height:90px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .hash{font-family:'IBM Plex Mono',monospace;font-size:12.5px;word-break:break-all;background:#000;border:1px dashed var(--gold-dim);border-radius:8px;padding:8px 10px;color:var(--gold-soft);}
+  .ok{color:var(--good);} .no{color:var(--bad);}
+  .note{font-size:12.5px;color:var(--dim);}
+  details>summary{cursor:pointer;color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.08em;margin:6px 0;}
+  .bar{height:6px;background:#000;border-radius:4px;overflow:hidden;margin-top:6px;} .bar>div{height:100%;background:var(--gold);width:0;transition:width .15s;}
+  .cell-ok{background:rgba(76,217,123,.08);} .cell-warn{background:rgba(255,90,77,.18);}
+  .scroll{overflow-x:auto;}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="topbar"><b>Project Dynasty</b><a href="project_dynasty_rules.html">&larr; League Rules</a></div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="kicker">Annual Rookie Draft &middot; <span id="yr">2027</span></div>
+    <h1>The Lottery</h1>
+    <p>Weighted ball draw for picks 1.01&ndash;1.05 &middot; provably fair, verifiable by every manager</p>
+  </div>
+
+  <!-- 1 SETUP -->
+  <div class="card" id="setupCard">
+    <h2><span class="n">1</span>Set the field</h2>
+    <p class="sub" id="setupSub">Drag teams into <b>final overall order</b> (1 = champion, 12 = worst record). Bottom 5 enter the lottery; the top 7 fill 1.06&ndash;1.12. Rows 5&ndash;7 (first-round losers) go in regular-season order, best record first. <i>The starting order is a placeholder.</i></p>
+    <div class="setup" id="setupGrid">
+      <div>
+        <ol class="order" id="order"></ol>
+      </div>
+      <div>
+        <div style="margin-bottom:14px">
+          <label class="note" for="twoBall"><b style="color:var(--ink)">Two-Ball Tourney winner</b> (+2 balls)</label><br>
+          <select id="twoBall"></select>
+        </div>
+        <details id="tradesBox">
+          <summary>PICK TRADES (<span id="tradeCount">0</span>)</summary>
+          <p class="note">Set who <i>owns</i> each team&rsquo;s pick. Traded picks show &ldquo;via&rdquo; the original team on the board. Trades can be edited any time, even after the draw.</p>
+          <div class="scroll"><table id="trades"></table></div>
+          <button class="btn ghost" id="resetTrades" style="margin-top:8px">Reset all trades</button>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 STAGE -->
+  <div class="card">
+    <h2><span class="n">2</span>The draw</h2>
+    <div class="stage">
+      <div>
+        <div class="machine">
+          <canvas id="cv" width="800" height="800" aria-label="Lottery ball machine"></canvas>
+          <div class="reveal" id="reveal"><div class="pk" id="rvPick"></div><div class="tn" id="rvTeam"></div><div class="mg" id="rvMgr"></div></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="controls">
+          <span class="seg" id="modeSeg">
+            <label><input type="radio" name="mode" value="official" checked><span>Official</span></label>
+            <label><input type="radio" name="mode" value="practice"><span>Practice</span></label>
+          </span>
+          <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
+          <label class="chk"><input type="checkbox" id="quick"> Quick</label>
+        </div>
+        <div id="flow" style="margin-top:12px"></div>
+      </div>
+      <div>
+        <div class="tabs" id="tabs"></div>
+        <ol class="board" id="board"></ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 FAIRNESS -->
+  <div class="card">
+    <h2><span class="n">3</span>Fairness &amp; audit</h2>
+    <p class="sub">Every draw is locked to a secret seed whose fingerprint is posted <b>before</b> the draw, then revealed so anyone can replay it. Every run &mdash; practice or official &mdash; is logged.</p>
+    <details open>
+      <summary>HOW IT WORKS</summary>
+      <ol class="note" style="margin:6px 0 10px 18px;padding:0">
+        <li><b>Commit:</b> the tool makes a secret seed and shows its SHA-256 fingerprint. Post it in the league chat first.</li>
+        <li><b>Add public entropy (optional, recommended):</b> after the fingerprint is posted, someone in the league supplies a number or phrase (e.g. tonight&rsquo;s Powerball). It is mixed into the seed, so the commissioner couldn&rsquo;t have pre-picked a favorable seed.</li>
+        <li><b>Draw:</b> each pick is chosen by the seeded generator from the balls still in the machine; a drawn team&rsquo;s balls then leave.</li>
+        <li><b>Reveal:</b> the seed is shown. Anyone can check it hashes to the posted fingerprint and replay the exact result.</li>
+      </ol>
+    </details>
+    <details id="revealBox" style="display:none" open>
+      <summary>DRAW RECORD (SEED REVEALED)</summary>
+      <div id="revealBody"></div>
+    </details>
+    <details open>
+      <summary>RE-RUN LOG</summary>
+      <div class="scroll"><table id="log"></table></div>
+      <div class="controls"><button class="btn ghost" id="copyLog">Copy log</button><span class="note">Stored in this browser. Copy it to the league chat after every official draw.</span></div>
+    </details>
+    <details>
+      <summary>VERIFY A DRAW</summary>
+      <p class="note">Paste a draw record (JSON). Works on any device &mdash; it needs no setup.</p>
+      <textarea id="vIn" placeholder='{"tool":"project-dynasty-lottery", ...}'></textarea>
+      <div class="controls"><button class="btn ghost" id="vGo">Verify</button><button class="btn ghost" id="vLast">Load last record</button></div>
+      <div id="vOut" class="note" style="margin-top:8px"></div>
+    </details>
+    <details>
+      <summary>FAIRNESS AUDIT (100,000 SIMULATED DRAWS)</summary>
+      <p class="note">Runs the real draw code with the current setup 100,000 times, then compares how often each team lands at each pick with the exact odds from the math. Any bias would show up as a large deviation.</p>
+      <div class="controls"><button class="btn ghost" id="auditGo">Run audit</button></div>
+      <div class="bar"><div id="auditBar"></div></div>
+      <div id="auditOut" style="margin-top:10px"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= CONFIG ================= */
+const YEAR = 2027;
+const TEAMS = [
+  {id:'rhubarb', name:'Rhubarb Rashard',  mgr:'Tink87'},
+  {id:'mayeday', name:'Mayeday Parade',   mgr:'jackboyd1616'},
+  {id:'rockett', name:'Team Rockett',     mgr:'CoolHandLuke69420'},
+  {id:'marvin',  name:'Marvin Gardens',   mgr:'mschaney'},
+  {id:'sting',   name:'Sting Team 6 \u{1F41D}\u{1F41D}', mgr:'tdepaola'},
+  {id:'sluggy',  name:'Sluggy bugs',      mgr:'spookeelukey'},
+  {id:'marxist', name:'Marxist Chex',     mgr:'chiggitychex'},
+  {id:'consult', name:'The Consultants',  mgr:'SlushDown'},
+  {id:'purdy',   name:'Zero Dark Purdy',  mgr:'troywaddell'},
+  {id:'moser',   name:'Dark Moser',       mgr:'DarkMoser394'},
+  {id:'magma',   name:'Team Magma',       mgr:'jacksykes'},
+  {id:'bijan',   name:'Bijan Ameli',      mgr:'lean0'},
+];
+// Placeholder starting order (1 = champion ... 12 = worst). Drag to the real final order.
+const DEFAULT_ORDER = ['sluggy','moser','rhubarb','purdy','marvin','sting','consult','rockett','magma','mayeday','marxist','bijan'];
+const BALL_COLORS = ['#E53935','#1E88E5','#43A047','#8E24AA','#FDD835']; // indexed by lottery team (8th..12th)
+const ROLE = ['Champion','Runner-up','3rd place','4th place','1st-rd loser','1st-rd loser','1st-rd loser'];
+
+/* ================= UTILS ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byId = Object.fromEntries(TEAMS.map(t => [t.id, t]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function store(k, v){ try{ if(v===undefined){ const x=localStorage.getItem(k); return x?JSON.parse(x):null; } localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+const pickLabel = (r, s) => (r===1 ? '1.' : r+'.') + String(s).padStart(2,'0');
+const initials = n => n.replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function hue(id){ let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))%360; return h; }
+
+/* ================= SHA-256 (sync, self-contained) ================= */
+const SHA_K = (()=>{ const k=[],H=[]; let n=2; const frac=x=>Math.floor((x-Math.floor(x))*4294967296);
+  const isP=v=>{ for(let i=2;i*i<=v;i++) if(v%i===0) return false; return true; };
+  let c=0; while(k.length<64){ if(isP(n)){ k.push(frac(Math.cbrt(n))); if(c<8) H.push(frac(Math.sqrt(n))); c++; } n++; }
+  return {K:new Uint32Array(k), H:new Uint32Array(H)}; })();
+function sha256(bytes){
+  const K=SHA_K.K, H=Uint32Array.from(SHA_K.H), l=bytes.length, nb=((l+9+63)>>6)<<6, m=new Uint8Array(nb);
+  m.set(bytes); m[l]=0x80; const dv=new DataView(m.buffer);
+  dv.setUint32(nb-8, Math.floor(l*8/4294967296)); dv.setUint32(nb-4, (l*8)>>>0);
+  const w=new Uint32Array(64);
+  for(let o=0;o<nb;o+=64){
+    for(let i=0;i<16;i++) w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){ const a=w[i-15], b=w[i-2];
+      const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3), s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0; }
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)), ch=(e&f)^(~e&g), t1=(h+S1+ch+K[i]+w[i])>>>0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)), mj=(a&b)^(a&c)^(b&c), t2=(S0+mj)>>>0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0; }
+    H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h;
+  }
+  const out=new Uint8Array(32), od=new DataView(out.buffer); for(let i=0;i<8;i++) od.setUint32(i*4,H[i]); return out;
+}
+const utf8 = s => new TextEncoder().encode(s);
+const hex = u8 => Array.from(u8, b => b.toString(16).padStart(2,'0')).join('');
+const sha256hex = s => hex(sha256(utf8(s)));
+const randHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+
+/* ================= SEEDED RNG & DRAW (single code path) ================= */
+function makeRng(seed){
+  let ctr=0, dv=null, pos=8;
+  const next32 = () => { if(pos>=8){ const b=sha256(utf8(seed+':'+(ctr++))); dv=new DataView(b.buffer); pos=0; } return dv.getUint32((pos++)*4); };
+  return { int(n){ const lim=Math.floor(4294967296/n)*n; let x; do{ x=next32(); }while(x>=lim); return x%n; } };
+}
+// teams: [{id, balls, bonus}] listed 12th place first. Ball numbers run sequentially; bonus balls come last.
+function buildPool(teams){
+  const pool=[]; let n=1;
+  for(const t of teams){ for(let i=0;i<t.base;i++) pool.push({n:n++, teamId:t.id, bonus:false}); }
+  for(const t of teams){ for(let i=0;i<t.bonus;i++) pool.push({n:n++, teamId:t.id, bonus:true}); }
+  return pool;
+}
+function lotteryTeams(order, twoBall){   // order = 12 ids, index 7..11 = 8th..12th
+  return order.slice(7).map((id,j)=>({id, seed:8+j, base:j+1, bonus:id===twoBall?2:0, balls:j+1+(id===twoBall?2:0)})).reverse(); // 12th first
+}
+function makeDrawer(teams, drawSeed){
+  const d = { pool: buildPool(teams), rng: makeRng(drawSeed), picks: [],
+    next(){ const i=d.rng.int(d.pool.length), ball=d.pool[i]; d.picks.push(ball.teamId); d.pool=d.pool.filter(b=>b.teamId!==ball.teamId); return {ball, i}; } };
+  return d;
+}
+const finalSeed = (seed, entropy) => sha256hex(seed + '|' + (entropy||''));
+function drawLottery(teams, seed, entropy){ const d=makeDrawer(teams, finalSeed(seed, entropy)); for(let k=0;k<teams.length;k++) d.next(); return d.picks; }
+function exactProbs(teams){
+  const P={}; teams.forEach(t=>P[t.id]=Array(teams.length).fill(0));
+  (function rec(rem, prob, k){ if(!rem.length) return; const tot=rem.reduce((s,t)=>s+t.balls,0);
+    for(const t of rem){ const p=prob*t.balls/tot; P[t.id][k]+=p; rec(rem.filter(x=>x!==t), p, k+1); } })(teams, 1, 0);
+  return P;
+}
+
+/* ================= STATE ================= */
+function validOrder(o){ return Array.isArray(o) && o.length===12 && TEAMS.every(t=>o.includes(t.id)); }
+let setup = store('pd-lottery-setup-v1') || {};
+if(!validOrder(setup.order)) setup.order = DEFAULT_ORDER.slice();
+setup.trades = setup.trades || {1:{},2:{},3:{}}; [1,2,3].forEach(r=>setup.trades[r]=setup.trades[r]||{});
+setup.twoBall = setup.twoBall || '';
+if(setup.twoBall && !setup.order.slice(7).includes(setup.twoBall)) setup.twoBall='';
+const saveSetup = () => store('pd-lottery-setup-v1', setup);
+
+let LOG = store('pd-lottery-log-v1') || [];
+LOG.forEach(e=>{ if(e.status==='committed') e.status='discarded'; else if(e.status==='drawing') e.status='abandoned'; });
+const saveLog = () => store('pd-lottery-log-v1', LOG);
+
+const S = { phase:'setup', mode:'official', seed:null, commit:null, entropy:'', drawer:null, teams:null, picks:[], entry:null, busy:false, round:1, record:null };
+let snd = true, quick = false;
+
+const lotTeams = () => lotteryTeams(setup.order, setup.twoBall);
+function slotTeam(round, slot){   // original team id at a slot, or null if undrawn
+  if(slot>=6) return setup.order[12-slot];
+  return S.picks[slot-1] || null;
+}
+const ownerOf = (round, origId) => setup.trades[round][origId] || origId;
+const tradeCount = () => [1,2,3].reduce((s,r)=>s+Object.entries(setup.trades[r]).filter(([a,b])=>a!==b).length,0);
+
+/* ================= SOUND ================= */
+let actx;
+function tone(f, d, type='sine', v=0.05, when=0){
+  if(!snd) return;
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const t=actx.currentTime+when, o=actx.createOscillator(), g=actx.createGain();
+    o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d); }catch(e){}
+}
+const fanfare = () => [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.5,'triangle',0.06,i*0.11));
+
+/* ================= MACHINE (canvas) ================= */
+const cv = $('#cv'), cx = cv.getContext('2d'), L = 400, CX = 200, CY = 205, R = 165;
+let balls = [], particles = [], agit = 1, hl = null, t0 = performance.now();
+function fitCanvas(){ const s = Math.round(cv.clientWidth * (window.devicePixelRatio||1)) || 800; cv.width = s; cv.height = s; }
+new ResizeObserver(fitCanvas).observe(cv); fitCanvas();
+function teamColor(id){ const idx = setup.order.slice(7).indexOf(id); return idx>=0 ? BALL_COLORS[idx] : '#888'; }
+function loadMachine(pool){
+  const r = pool.length>15 ? 19 : 21;
+  balls = pool.map((b,i)=>({ ...b, r, x:CX+(Math.random()-.5)*150, y:CY+(Math.random()-.5)*150, vx:(Math.random()-.5)*120, vy:(Math.random()-.5)*120, s:1, a:1 }));
+}
+function physics(dt){
+  const g = 260;
+  for(const b of balls){
+    if(b===hl || b.dying) continue;
+    b.vy += g*dt*(agit>1.5?-0.5:1);                       // blower lifts balls when agitated
+    if(agit>1){ b.vx += (Math.random()-.5)*900*dt*agit; b.vy += (Math.random()-.5)*900*dt*agit; }
+    const sp = Math.hypot(b.vx,b.vy), max = 140*agit+60; if(sp>max){ b.vx*=max/sp; b.vy*=max/sp; }
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    const dx=b.x-CX, dy=b.y-CY, dist=Math.hypot(dx,dy), lim=R-b.r*b.s;
+    if(dist>lim){ const nx=dx/dist, ny=dy/dist; b.x=CX+nx*lim; b.y=CY+ny*lim; const dot=b.vx*nx+b.vy*ny; b.vx=(b.vx-2*dot*nx)*.96; b.vy=(b.vy-2*dot*ny)*.96; }
+  }
+  for(let i=0;i<balls.length;i++) for(let j=i+1;j<balls.length;j++){
+    const a=balls[i], c=balls[j]; if(a===hl||c===hl||a.dying||c.dying) continue;
+    const dx=c.x-a.x, dy=c.y-a.y, d=Math.hypot(dx,dy), min=a.r+c.r;
+    if(d<min && d>0){ const nx=dx/d, ny=dy/d, ov=(min-d)/2; a.x-=nx*ov; a.y-=ny*ov; c.x+=nx*ov; c.y+=ny*ov;
+      const rel=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny; if(rel<0){ a.vx+=rel*nx; a.vy+=rel*ny; c.vx-=rel*nx; c.vy-=rel*ny; } }
+  }
+  for(const b of balls) if(b.dying){ b.s=Math.max(0,b.s-dt*2.2); b.a=b.s; }
+  balls = balls.filter(b=>!(b.dying && b.s<=0));
+  if(hl && hl.fx){ const p=Math.min(1,(performance.now()-hl.fx.t)/hl.fx.d), e=1-Math.pow(1-p,3);
+    hl.x=hl.fx.x0+(CX-hl.fx.x0)*e; hl.y=hl.fx.y0+(CY-hl.fx.y0)*e; hl.s=1+(hl.fx.sc-1)*e; }
+  particles.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=180*dt; p.life-=dt; }); particles = particles.filter(p=>p.life>0);
+}
+function drawBall(b){
+  const r=b.r*b.s; if(r<=1.5) return; cx.save(); cx.globalAlpha=Math.max(0,b.a);
+  const col = teamColor(b.teamId), g = cx.createRadialGradient(b.x-r*.35,b.y-r*.4,r*.1,b.x,b.y,r);
+  g.addColorStop(0,'#fff'); g.addColorStop(.25,col); g.addColorStop(1,'#000');
+  cx.fillStyle=g; cx.beginPath(); cx.arc(b.x,b.y,r,0,7); cx.fill();
+  if(b.bonus){ cx.strokeStyle='#FFD214'; cx.lineWidth=2.4; cx.beginPath(); cx.arc(b.x,b.y,r-1,0,7); cx.stroke(); }
+  cx.fillStyle='#fff'; cx.beginPath(); cx.arc(b.x,b.y,r*.52,0,7); cx.fill();
+  cx.fillStyle='#111'; cx.font=`700 ${r*.7}px 'Space Grotesk',sans-serif`; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(b.bonus?'★'+b.n:b.n, b.x, b.y+1);
+  cx.restore();
+}
+function render(now){
+  const dt = Math.min(0.033,(now-t0)/1000); t0 = now; physics(dt);
+  const k = cv.width / L; cx.setTransform(k,0,0,k,0,0); cx.clearRect(0,0,L,L);
+  // bulbs
+  for(let i=0;i<36;i++){ const a=i/36*Math.PI*2, on=((i+Math.floor(now/(agit>1?90:300)))%2)===0;
+    cx.fillStyle = on ? '#FFD214' : '#5a3d00'; cx.shadowColor='#FF9B00'; cx.shadowBlur = on?10:0;
+    cx.beginPath(); cx.arc(CX+Math.cos(a)*(R+17), CY+Math.sin(a)*(R+17), 3.2, 0, 7); cx.fill(); }
+  cx.shadowBlur=0;
+  // globe
+  const gg=cx.createRadialGradient(CX-40,CY-60,20,CX,CY,R); gg.addColorStop(0,'rgba(255,255,255,.10)'); gg.addColorStop(1,'rgba(255,155,0,.06)');
+  cx.fillStyle=gg; cx.beginPath(); cx.arc(CX,CY,R,0,7); cx.fill();
+  const order = balls.filter(b=>b!==hl); order.forEach(drawBall); if(hl) drawBall(hl);
+  cx.strokeStyle='#FF9B00'; cx.lineWidth=4; cx.beginPath(); cx.arc(CX,CY,R,0,7); cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.25)'; cx.lineWidth=3; cx.beginPath(); cx.arc(CX,CY,R-8,3.6,4.5); cx.stroke();
+  for(const p of particles){ cx.globalAlpha=Math.max(0,Math.min(1,p.life)); cx.fillStyle=p.c; cx.fillRect(p.x,p.y,p.s,p.s*0.6); } cx.globalAlpha=1;
+  requestAnimationFrame(render);
+}
+function burst(n=90){ if(reduced) return; const cs=['#FFD214','#FF9B00','#fff','#E53935','#1E88E5','#43A047'];
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=80+Math.random()*220; particles.push({x:CX,y:CY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:1.2+Math.random(),s:3+Math.random()*4,c:cs[i%cs.length]}); } }
+requestAnimationFrame(render);
+
+/* ================= RENDER: SETUP ================= */
+function rowInfo(i){
+  if(i<7) return { lot:false, role:ROLE[i], pick:'1.'+String(12-i).padStart(2,'0') };
+  const seed=8+(i-7), balls=(i-7)+1+(setup.order[i]===setup.twoBall?2:0);
+  return { lot:true, role:`${seed}th · ${balls} ball${balls>1?'s':''}`, pick:'lottery' };
+}
+let dragFrom = null;
+function renderSetup(){
+  const locked = S.phase!=='setup';
+  $('#setupGrid').classList.toggle('locked', locked);
+  const ol=$('#order'); ol.innerHTML='';
+  setup.order.forEach((id,i)=>{
+    const t=byId[id], info=rowInfo(i), li=document.createElement('li');
+    li.className='ord'+(info.lot?' lot':''); li.draggable=!locked; li.dataset.i=i;
+    li.innerHTML=`<span class="h">☰</span><span class="r">${i+1}</span><span><b>${esc(t.name)}</b></span><small>${esc(info.role)} ${info.lot?'':'→ '+info.pick}</small><span class="mv"><button data-d="-1" aria-label="Move up">↑</button> <button data-d="1" aria-label="Move down">↓</button></span>`;
+    li.addEventListener('dragstart',e=>{ dragFrom=i; e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',String(i));}catch(_){} });
+    li.addEventListener('dragover',e=>{ if(dragFrom===null) return; e.preventDefault(); li.classList.add('over'); });
+    li.addEventListener('dragleave',()=>li.classList.remove('over'));
+    li.addEventListener('drop',e=>{ e.preventDefault(); li.classList.remove('over'); if(dragFrom===null||locked) return; move(dragFrom,i); dragFrom=null; });
+    li.addEventListener('dragend',()=>{ dragFrom=null; });
+    li.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(!locked) move(i, i+Number(b.dataset.d)); });
+    ol.appendChild(li);
+  });
+  const tb=$('#twoBall'); tb.disabled=locked;
+  tb.innerHTML='<option value="">None</option>'+setup.order.slice(7).map((id,j)=>`<option value="${id}"${id===setup.twoBall?' selected':''}>${8+j}th — ${esc(byId[id].name)}</option>`).join('');
+  renderTrades();
+}
+function move(from,to){
+  if(to<0||to>11||from===to) return; const [x]=setup.order.splice(from,1); setup.order.splice(to,0,x);
+  if(setup.twoBall && !setup.order.slice(7).includes(setup.twoBall)) setup.twoBall='';
+  saveSetup(); renderSetup(); renderBoard(); renderLegend();
+}
+$('#twoBall').onchange=e=>{ setup.twoBall=e.target.value; saveSetup(); renderSetup(); renderLegend(); };
+function renderTrades(){
+  const opts = id => TEAMS.map(t=>`<option value="${t.id}"${t.id===id?' selected':''}>${esc(t.name)}</option>`).join('');
+  $('#trades').innerHTML = '<tr><th>Team&rsquo;s pick</th><th>R1</th><th>R2</th><th>R3</th></tr>' +
+    setup.order.map(id=>`<tr><td>${esc(byId[id].name)}</td>${[1,2,3].map(r=>{ const o=ownerOf(r,id); return `<td><select data-r="${r}" data-o="${id}" class="${o!==id?'chg':''}">${opts(o)}</select></td>`; }).join('')}</tr>`).join('');
+  $('#trades').querySelectorAll('select').forEach(s=>s.onchange=()=>{ const r=s.dataset.r, o=s.dataset.o;
+    if(s.value===o) delete setup.trades[r][o]; else setup.trades[r][o]=s.value; saveSetup(); renderTrades(); renderBoard(); });
+  $('#tradeCount').textContent = tradeCount();
+}
+$('#resetTrades').onclick=()=>{ setup.trades={1:{},2:{},3:{}}; saveSetup(); renderTrades(); renderBoard(); };
+
+/* ================= RENDER: BOARD ================= */
+function renderTabs(){
+  $('#tabs').innerHTML=[1,2,3].map(r=>`<button class="${S.round===r?'on':''}" data-r="${r}">Round ${r}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.round=Number(b.dataset.r); renderTabs(); renderBoard(); });
+}
+let justFilled = -1;
+function renderBoard(){
+  const r=S.round, ol=$('#board'); ol.innerHTML='';
+  for(let s=1;s<=12;s++){
+    const orig=slotTeam(r,s), lot=s<=5, li=document.createElement('li');
+    li.className='row'+(lot?' lot':'')+(!orig?' tbd':'')+(justFilled===s&&r===1?' fill':'');
+    if(!orig){ li.innerHTML=`<span class="pick">${pickLabel(r,s)}</span><span class="logo">?</span><span><span class="nm">${r===1?'Awaiting the draw…':'Set by round 1 lottery'}</span></span><span class="tag">LOTTERY</span>`; }
+    else{
+      const own=ownerOf(r,orig), t=byId[own], tr=own!==orig;
+      const role = lot ? 'LOTTERY' : ROLE[12-s].toUpperCase();
+      li.innerHTML=`<span class="pick">${pickLabel(r,s)}</span><span class="logo" style="background:hsl(${hue(own)} 55% 38%)">${esc(initials(t.name))}</span>
+        <span><div class="nm">${esc(t.name)}</div><div class="via${tr?' traded':''}">${tr?'⇄ via '+esc(byId[orig].name):(t.mgr?'@'+esc(t.mgr):'&nbsp;')}</div></span><span class="tag">${esc(role)}</span>`;
+    }
+    ol.appendChild(li);
+  }
+  justFilled=-1;
+}
+function renderLegend(){
+  const teams = lotTeams(), pool = S.drawer ? S.drawer.pool : buildPool(teams), tot = pool.length;
+  const left = new Set(pool.map(b=>b.teamId));
+  $('#legend').innerHTML = teams.slice().reverse().map(t=>{ const n=pool.filter(b=>b.teamId===t.id).length;
+    return `<span class="chip${left.has(t.id)?'':' out'}"><i style="background:${teamColor(t.id)}"></i>${esc(byId[t.id].name)} · ${left.has(t.id)?n+' / '+tot+' ('+(n/tot*100).toFixed(1)+'%)':'drawn'}</span>`; }).join('');
+}
+
+/* ================= FLOW ================= */
+const usedOfficial = () => LOG.filter(e=>e.mode==='official' && ['drawing','completed','abandoned'].includes(e.status)).length;
+function newEntry(mode, reason){
+  const used = mode==='official' ? usedOfficial() : 0;
+  const e = { id:Date.now(), ts:new Date().toLocaleString(), mode, status:'committed', commit:S.commit, rerun: mode==='official'&&used>0 ? used : 0, reason: reason||'',
+    twoBall: setup.twoBall?byId[setup.twoBall].name:'none', partial:[], result:[], seed:'' };
+  LOG.push(e); saveLog(); return e;
+}
+function renderFlow(){
+  const f=$('#flow'); let h='';
+  const reasonNeeded = S.mode==='official' && usedOfficial()>0;
+  if(S.phase==='setup'){
+    if(S.mode==='official'){
+      h += reasonNeeded ? `<p class="note ${'no'}">An official draw has already been run. A re-run is permanently logged with your reason.</p><input type="text" id="reason" placeholder="Reason for re-run (required)" style="margin-bottom:8px">` : '';
+      h += `<button class="btn big" id="go">${reasonNeeded?'Re-run official draw: lock &amp; commit seed':'Lock field &amp; commit seed'}</button><p class="note" style="margin-top:6px">Locks the order and Two-Ball winner, then shows the seed fingerprint to post in the league chat.</p>`;
+    } else h += `<button class="btn big" id="go">Start practice draw</button><p class="note" style="margin-top:6px">Practice draws are logged and marked PRACTICE. Seed is revealed immediately.</p>`;
+  } else if(S.phase==='committed'){
+    h += `<div class="note" style="margin-bottom:4px"><b style="color:var(--ink)">Seed fingerprint (SHA-256)</b> &mdash; post this in the league chat now:</div><div class="hash" id="cmt">${S.commit}</div>
+      <div class="controls"><button class="btn ghost" id="cpC">Copy fingerprint</button><button class="btn ghost" id="disc">Discard commit</button></div>
+      <div style="margin-top:10px"><label class="note" for="ent"><b style="color:var(--ink)">Public entropy</b> (optional, recommended): after the fingerprint is posted, have the league supply a number or phrase.</label><input type="text" id="ent" placeholder="e.g. tonight&rsquo;s Powerball numbers" value="${esc(S.entropy)}"></div>
+      <button class="btn big" id="go" style="margin-top:10px">Begin the draw</button>`;
+  } else if(S.phase==='drawing'){
+    const k=S.picks.length+1; h += `<button class="btn big" id="go"${S.busy?' disabled':''}>${S.busy?'Drawing…':'Draw pick '+pickLabel(1,k)}</button>`
+      + `<p class="note" style="margin-top:6px">Fingerprint: <span class="mono">${S.commit.slice(0,16)}…</span>${S.entropy?' · entropy locked in':''}</p>`;
+  } else if(S.phase==='done'){
+    h += `<button class="btn big" id="go">New draw</button>`;
+  }
+  f.innerHTML=h;
+  const go=$('#go'); if(go) go.onclick=onMain;
+  if($('#cpC')) $('#cpC').onclick=()=>copy(S.commit,$('#cpC'));
+  if($('#disc')) $('#disc').onclick=discard;
+}
+function copy(text, btn){ (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).catch(()=>{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); });
+  if(btn){ const o=btn.textContent; btn.textContent='Copied ✓'; setTimeout(()=>btn.textContent=o,1400); } }
+function discard(){ if(S.entry){ S.entry.status='discarded'; saveLog(); } resetDraw(); }
+function resetDraw(){ Object.assign(S,{phase:'setup',seed:null,commit:null,entropy:'',drawer:null,teams:null,picks:[],entry:null,busy:false,record:null}); hl=null; $('#reveal').classList.remove('on'); $('#revealBox').style.display='none';
+  loadMachine(buildPool(lotTeams())); renderAll(); }
+
+async function onMain(){
+  if(S.phase==='setup'){
+    const reason = ($('#reason')||{}).value || '';
+    if(S.mode==='official' && usedOfficial()>0 && reason.trim().length<3){ $('#reason').focus(); return; }
+    S.seed = randHex(32); S.commit = sha256hex(S.seed); S.teams = lotTeams();
+    S.entry = newEntry(S.mode, reason.trim());
+    if(S.mode==='practice'){ S.entropy=''; startDrawing(); } else { S.phase='committed'; renderAll(); }
+  } else if(S.phase==='committed'){
+    S.entropy = ($('#ent')||{}).value || ''; startDrawing();
+  } else if(S.phase==='drawing'){
+    await drawNext();
+  } else if(S.phase==='done'){ resetDraw(); }
+}
+function startDrawing(){
+  S.phase='drawing'; S.entry.status='drawing'; S.entry.entropy=S.entropy; saveLog();
+  S.drawer = makeDrawer(S.teams, finalSeed(S.seed, S.entropy)); loadMachine(S.drawer.pool); renderAll();
+}
+async function drawNext(){
+  S.busy=true; renderFlow();
+  const k=S.picks.length+1, step=S.drawer.next(); const ball=balls.find(b=>b.n===step.ball.n), team=byId[step.ball.teamId];
+  // suspense
+  const sus = reduced?500:(quick?1400:3600); agit=3; const tick=setInterval(()=>tone(300+Math.random()*500,0.05,'square',0.02),90);
+  await sleep(sus); clearInterval(tick); agit=1;
+  // selected ball glides to centre
+  hl = ball; ball.fx = { t:performance.now(), d:reduced?10:(quick?500:1100), x0:ball.x, y0:ball.y, sc:2.6 };
+  tone(220,0.5,'sawtooth',0.04); await sleep(reduced?10:(quick?600:1250));
+  // reveal
+  $('#rvPick').textContent = 'PICK '+pickLabel(1,k); $('#rvTeam').textContent = team.name; $('#rvMgr').textContent = team.mgr?'@'+team.mgr:'';
+  $('#reveal').classList.add('on'); burst(); fanfare();
+  await sleep(reduced?300:(quick?1100:2800));
+  // commit to board
+  S.picks.push(team.id); justFilled=k; S.round=1; S.entry.partial = S.picks.map(id=>byId[id].name); saveLog();
+  $('#reveal').classList.remove('on'); ball.dying=true; hl=null;
+  balls.forEach(b=>{ if(b.teamId===team.id) b.dying=true; });
+  renderTabs(); renderBoard(); renderLegend(); renderLog();
+  S.busy=false;
+  if(S.picks.length===S.teams.length) await finish(); else renderFlow();
+}
+async function finish(){
+  S.phase='done'; S.entry.status='completed'; S.entry.result=S.picks.map(id=>byId[id].name); S.entry.seed=S.seed; saveLog();
+  S.record = { tool:'project-dynasty-lottery', v:1, year:YEAR, mode:S.mode, commit:S.commit, seed:S.seed, entropy:S.entropy,
+    order:setup.order.slice(), twoBallWinner:setup.twoBall||null, lottery:S.picks.slice() };
+  burst(160); fanfare(); setTimeout(fanfare,600);
+  renderAll(); $('#revealBox').style.display=''; $('#revealBox').open=true;
+  $('#revealBox').scrollIntoView({behavior:reduced?'auto':'smooth', block:'nearest'});
+}
+
+/* ================= RENDER: REVEAL, LOG, VERIFY ================= */
+function renderReveal(){
+  if(!S.record) return; const r=S.record, json=JSON.stringify(r);
+  $('#revealBody').innerHTML = `<p class="note">Seed (secret until now):</p><div class="hash">${r.seed}</div>
+    <p class="note" style="margin-top:8px">It hashes to the posted fingerprint: <b class="${sha256hex(r.seed)===r.commit?'ok':'no'}">${sha256hex(r.seed)===r.commit?'✓ match':'✗ MISMATCH'}</b><br>
+    Check it yourself: <span class="mono">echo -n ${r.seed} | sha256sum</span></p>
+    ${r.entropy?`<p class="note">Public entropy used: <b style="color:var(--ink)">${esc(r.entropy)}</b></p>`:''}
+    <div class="controls"><button class="btn ghost" id="cpR">Copy draw record</button></div>`;
+  $('#cpR').onclick=()=>copy(json,$('#cpR'));
+}
+function renderLog(){
+  const rows = LOG.slice().reverse().map((e,i)=>{ const n=LOG.length-i;
+    const label = e.mode==='practice'?'PRACTICE':(e.rerun?`OFFICIAL RE-RUN #${e.rerun}`:'OFFICIAL');
+    const res = (e.result&&e.result.length?e.result:e.partial||[]).map((x,j)=>`1.0${j+1} ${x}`).join('<br>') || '—';
+    return `<tr><td>${n}</td><td>${esc(e.ts)}</td><td><b class="${e.mode==='official'?'':'note'}">${label}</b>${e.reason?'<br><span class="note">'+esc(e.reason)+'</span>':''}</td><td>${e.status}</td><td class="mono" title="${e.commit}">${e.commit?e.commit.slice(0,10)+'…':''}</td><td>${res}</td></tr>`; }).join('');
+  $('#log').innerHTML = '<tr><th>#</th><th>When</th><th>Type</th><th>Status</th><th>Fingerprint</th><th>Result</th></tr>' + (rows || '<tr><td colspan="6" class="note">No draws yet.</td></tr>');
+}
+$('#copyLog').onclick=()=>copy(LOG.map((e,i)=>`#${i+1} ${e.ts} | ${e.mode==='practice'?'PRACTICE':(e.rerun?'OFFICIAL RE-RUN #'+e.rerun:'OFFICIAL')} | ${e.status} | fp ${e.commit} | ${(e.result.length?e.result:e.partial).join(' > ')}${e.reason?' | reason: '+e.reason:''}${e.seed?' | seed '+e.seed:''}`).join('\n') || 'No draws yet.', $('#copyLog'));
+
+function verifyRecord(r){
+  const out=[]; const ok=(c,t)=>out.push(`<div class="${c?'ok':'no'}">${c?'✓':'✗'} ${t}</div>`);
+  try{
+    ok(r.tool==='project-dynasty-lottery','Record format recognized');
+    const h=sha256hex(r.seed); ok(h===r.commit,`SHA-256(seed) = ${h.slice(0,16)}… ${h===r.commit?'matches':'does NOT match'} the posted fingerprint ${String(r.commit).slice(0,16)}…`);
+    const teams=lotteryTeams(r.order, r.twoBallWinner||''); const re=drawLottery(teams, r.seed, r.entropy);
+    ok(JSON.stringify(re)===JSON.stringify(r.lottery),'Replaying the draw from the seed gives the recorded order');
+    out.push('<div style="margin-top:6px">Replayed order: '+re.map((id,i)=>`<b>1.0${i+1}</b> ${esc(byId[id]?byId[id].name:id)}`).join(' &middot; ')+'</div>');
+  }catch(e){ ok(false,'Could not read record: '+esc(e.message)); }
+  return out.join('');
+}
+$('#vGo').onclick=()=>{ try{ $('#vOut').innerHTML=verifyRecord(JSON.parse($('#vIn').value)); }catch(e){ $('#vOut').innerHTML='<div class="no">✗ Not valid JSON.</div>'; } };
+$('#vLast').onclick=()=>{ const e=[...LOG].reverse().find(x=>x.status==='completed'); if(S.record) $('#vIn').value=JSON.stringify(S.record); else $('#vOut').innerHTML='<span class="note">No completed draw in this session. Paste a copied record instead.</span>'; };
+
+/* ================= AUDIT ================= */
+async function runAudit(){
+  const N=100000, teams=lotTeams(), P=exactProbs(teams), base=randHex(8), K=teams.length;
+  const cnt={}; teams.forEach(t=>cnt[t.id]=Array(K).fill(0)); let bad=0; const bar=$('#auditBar'), out=$('#auditOut'); out.innerHTML='Running…'; $('#auditGo').disabled=true;
+  for(let i=0;i<N;i++){
+    const d=drawLottery(teams, base+i, ''); if(new Set(d).size!==K) bad++; d.forEach((id,k)=>cnt[id][k]++);
+    if(i%4000===3999){ bar.style.width=(i/N*100)+'%'; await sleep(0); }
+  }
+  bar.style.width='100%';
+  // determinism + SHA cross-check
+  let det=true; for(let i=0;i<500;i++){ const s=base+'d'+i; if(JSON.stringify(drawLottery(teams,s,'x'))!==JSON.stringify(drawLottery(teams,s,'x'))) det=false; }
+  let shaOk=true; for(let i=0;i<20;i++){ const s=randHex(12)+'|'+i, ref=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',utf8(s)))); if(ref!==sha256hex(s)) shaOk=false; }
+  let maxZ=0; const head='<tr><th>Team (balls)</th>'+teams.slice().reverse().map((_,k)=>`<th>${pickLabel(1,k+1)}</th>`).join('')+'</tr>';
+  const rows=teams.slice().reverse().map(t=>`<tr><td><b>${esc(byId[t.id].name)}</b> (${t.balls})</td>`+Array.from({length:K},(_,k)=>{ const p=P[t.id][k], obs=cnt[t.id][k]/N, z=(cnt[t.id][k]-N*p)/Math.sqrt(N*p*(1-p)); maxZ=Math.max(maxZ,Math.abs(z));
+    return `<td class="${Math.abs(z)<4?'cell-ok':'cell-warn'}">${(p*100).toFixed(2)}%<br><span class="note">${(obs*100).toFixed(2)}% (${z>=0?'+':''}${z.toFixed(1)}σ)</span></td>`; }).join('')+'</tr>').join('');
+  const pass = maxZ<4 && bad===0 && det && shaOk;
+  out.innerHTML = `<div class="${pass?'ok':'no'}" style="font-size:16px;font-weight:700;margin-bottom:6px">${pass?'✓ PASS':'✗ REVIEW'} &mdash; largest deviation ${maxZ.toFixed(1)}σ (anything under 4σ is normal random noise)</div>
+    <div class="note" style="margin-bottom:6px">Each cell: exact odds (top) vs simulated (bottom, with deviation in standard deviations). Two-Ball winner: ${setup.twoBall?esc(byId[setup.twoBall].name):'none'}.</div>
+    <div class="scroll"><table>${head}${rows}</table></div>
+    <div style="margin-top:8px"><div class="${bad===0?'ok':'no'}">${bad===0?'✓':'✗'} All ${N.toLocaleString()} draws were valid (each team exactly once)</div>
+    <div class="${det?'ok':'no'}">${det?'✓':'✗'} Same seed always gives the same result (500 seeds replayed)</div>
+    <div class="${shaOk?'ok':'no'}">${shaOk?'✓':'✗'} Built-in SHA-256 matches the browser&rsquo;s own crypto on 20 random inputs</div></div>`;
+  $('#auditGo').disabled=false;
+}
+$('#auditGo').onclick=runAudit;
+
+/* ================= WIRING ================= */
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{ if(S.phase==='setup'){ S.mode=r.value; renderFlow(); } else { document.querySelector(`input[name=mode][value=${S.mode}]`).checked=true; } });
+$('#snd').onchange=e=>snd=e.target.checked; $('#quick').onchange=e=>quick=e.target.checked;
+function renderAll(){ renderSetup(); renderTabs(); renderBoard(); renderLegend(); renderFlow(); renderLog(); renderReveal();
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.disabled=S.phase!=='setup'); }
+$('#yr').textContent=YEAR;
+loadMachine(buildPool(lotTeams()));
+renderAll();
+window.__lottery = { sha256hex, drawLottery, exactProbs, lotteryTeams, verifyRecord, makeRng };
+</script>
+</body>
+</html>
