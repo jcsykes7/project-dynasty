@@ -40,9 +40,53 @@
   .machine{position:relative;border-radius:18px;padding:10px;background:radial-gradient(circle at 50% 35%,#2b1b05,#0b0b0b 70%);border:1px solid var(--gold-dim);
     box-shadow:0 0 0 2px #000,0 0 40px rgba(255,155,0,.25),inset 0 0 40px rgba(0,0,0,.8);}
   .machine canvas{width:100%;aspect-ratio:1/1;display:block;}
-  .reveal{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;padding:14px 10px;border-radius:12px;
-    background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.88));opacity:0;transform:translateY(14px);transition:all .45s ease;pointer-events:none;}
-  .reveal.on{opacity:1;transform:none;}
+  .reveal{margin-top:10px;text-align:center;padding:10px;border-radius:12px;min-height:88px;display:flex;flex-direction:column;justify-content:center;
+    border:1px solid var(--gold-dim);background:linear-gradient(180deg,#1d1300,#0b0b0b);transition:box-shadow .4s;}
+  .reveal.on{box-shadow:0 0 34px rgba(255,155,0,.5),inset 0 0 20px rgba(255,155,0,.15);animation:pop .7s cubic-bezier(.2,1.5,.4,1);}
+  .reveal.wait .tn{animation:pulse 1s infinite;}
+  .reveal .tn.idle{background:none;color:rgba(255,255,255,.35);-webkit-text-fill-color:rgba(255,255,255,.35);}
+  @keyframes pop{0%{transform:scale(.85)}100%{transform:none}}
+  @keyframes pulse{50%{opacity:.35}}
+  .machine{z-index:1;}
+  body.spot .machine{z-index:35;}
+  #dim{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(0,0,0,.82);opacity:0;transition:opacity 1.4s;}
+  #dim.on{opacity:1;}
+  #fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:70;pointer-events:none;}
+  #takeover{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;cursor:pointer;
+    background:radial-gradient(circle at 50% 45%,rgba(80,45,0,.9),rgba(0,0,0,.96) 70%);}
+  #takeover.on{display:flex;animation:fadein .6s;}
+  #takeover .k{font-family:'IBM Plex Mono',monospace;letter-spacing:.22em;color:var(--gold);font-size:clamp(11px,3.2vw,22px);white-space:nowrap;animation:fadein 1s;}
+  #takeover .no1{font-size:clamp(70px,22vw,220px);font-weight:700;line-height:.9;margin:6px 0;color:transparent;
+    background:linear-gradient(180deg,#fff7c2,var(--gold-soft) 40%,var(--gold) 75%,var(--gold-dim));-webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 30px rgba(255,155,0,.6));animation:slam .9s cubic-bezier(.2,1.6,.4,1);}
+  #takeover .big{font-size:clamp(34px,9vw,96px);font-weight:700;line-height:1.05;color:#fff;text-shadow:0 0 24px rgba(255,210,20,.7);animation:rise 1.2s .5s both;}
+  #takeover .m{color:var(--gold-soft);font-family:'IBM Plex Mono',monospace;font-size:clamp(14px,3vw,20px);margin-top:8px;animation:rise 1.2s .8s both;}
+  #takeover .tap{margin-top:34px;color:var(--dim);font-size:13px;letter-spacing:.2em;visibility:hidden;animation:pulse 1.6s infinite;}
+  @keyframes fadein{from{opacity:0}}
+  @keyframes slam{0%{transform:scale(4);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(30px)}}
+  @keyframes shake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(3px,-2px)}}
+  body.shake .wrap,body.shake #takeover{animation:shake .55s;}
+  #stageCard{scroll-margin-top:58px;}
+  @media(max-width:900px){
+    body.live #stageCard{padding:8px 10px;}
+    body.live #stageCard>h2,body.live .legend,body.live .controls,body.live #tabs,body.live #flow .note{display:none;}
+    body.live .stage{gap:8px;}
+    body.live .machine{width:min(100%,32dvh);margin:0 auto;padding:4px;}
+    body.live .reveal{min-height:62px;padding:5px;margin-top:6px;}
+    body.live .reveal .tn{font-size:22px;margin:1px 0;}
+    body.live .reveal .pk{font-size:11px;}
+    body.live .reveal .mg{font-size:11.5px;}
+    body.live #flow{margin-top:6px!important;}
+    body.live #flow .btn.big{padding:10px;font-size:15px;}
+    body.live ol.board{gap:4px;}
+    body.live .row{padding:3px 8px;grid-template-columns:40px 26px 1fr auto;gap:8px;}
+    body.live .row .pick{font-size:14px;}
+    body.live .logo{width:26px;height:26px;font-size:10px;border-width:1px;}
+    body.live .nm{font-size:14px;}
+    body.live .via{font-size:11px;line-height:1.2;}
+    body.live .tag{font-size:9.5px;}
+  }
   .reveal .pk{font-family:'IBM Plex Mono',monospace;color:var(--gold);letter-spacing:.3em;font-size:13px;}
   .reveal .tn{font-size:clamp(24px,5vw,34px);font-weight:700;line-height:1.1;margin:4px 0 2px;
     background:linear-gradient(180deg,#fff,var(--gold-soft));-webkit-background-clip:text;background-clip:text;color:transparent;}
@@ -114,6 +158,9 @@
 </style>
 </head>
 <body>
+<div id="dim"></div>
+<div id="takeover" role="dialog" aria-label="Number one overall pick"><div class="k">WITH THE FIRST OVERALL PICK</div><div class="no1">#1</div><div class="big" id="toTeam"></div><div class="m" id="toMgr"></div><div class="tap" id="toTap">TAP TO CONTINUE</div></div>
+<canvas id="fx"></canvas>
 <div class="topbar"><b>Project Dynasty</b><a href="project_dynasty_rules.html">&larr; League Rules</a></div>
 
 <div class="wrap">
@@ -147,14 +194,14 @@
   </div>
 
   <!-- 2 STAGE -->
-  <div class="card">
+  <div class="card" id="stageCard">
     <h2><span class="n">2</span>The draw</h2>
     <div class="stage">
       <div>
         <div class="machine">
           <canvas id="cv" width="800" height="800" aria-label="Lottery ball machine"></canvas>
-          <div class="reveal" id="reveal"><div class="pk" id="rvPick"></div><div class="tn" id="rvTeam"></div><div class="mg" id="rvMgr"></div></div>
         </div>
+        <div class="reveal" id="reveal" aria-live="polite"><div class="pk" id="rvPick">THE LOTTERY</div><div class="tn idle" id="rvTeam">Awaiting the draw</div><div class="mg" id="rvMgr">&nbsp;</div></div>
         <div class="legend" id="legend"></div>
         <div class="controls">
           <span class="seg" id="modeSeg">
@@ -509,7 +556,7 @@ function renderFlow(){
 function copy(text, btn){ (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).catch(()=>{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); });
   if(btn){ const o=btn.textContent; btn.textContent='Copied ✓'; setTimeout(()=>btn.textContent=o,1400); } }
 function discard(){ if(S.entry){ S.entry.status='discarded'; saveLog(); } resetDraw(); }
-function resetDraw(){ Object.assign(S,{phase:'setup',seed:null,commit:null,entropy:'',drawer:null,teams:null,picks:[],entry:null,busy:false,record:null}); hl=null; $('#reveal').classList.remove('on'); $('#revealBox').style.display='none';
+function resetDraw(){ Object.assign(S,{phase:'setup',seed:null,commit:null,entropy:'',drawer:null,teams:null,picks:[],entry:null,busy:false,record:null}); hl=null; setStrip('THE LOTTERY','Awaiting the draw','','idle'); document.body.classList.remove('live','spot'); $('#dim').classList.remove('on'); $('#revealBox').style.display='none';
   loadMachine(buildPool(lotTeams())); renderAll(); }
 
 async function onMain(){
@@ -528,36 +575,98 @@ async function onMain(){
 function startDrawing(){
   S.phase='drawing'; S.entry.status='drawing'; S.entry.entropy=S.entropy; saveLog();
   S.drawer = makeDrawer(S.teams, finalSeed(S.seed, S.entropy)); loadMachine(S.drawer.pool); renderAll();
+  setStrip('UP NEXT','Pick 1.01','','idle'); goLive();
 }
+function setStrip(pk, tn, mg, mode){
+  const r=$('#reveal'); $('#rvPick').textContent=pk; $('#rvTeam').textContent=tn; $('#rvMgr').innerHTML=mg?esc(mg):'&nbsp;';
+  $('#rvTeam').classList.toggle('idle', mode!=='on'); r.classList.toggle('wait', mode==='wait');
+  r.classList.remove('on'); if(mode==='on'){ void r.offsetWidth; r.classList.add('on'); }
+}
+const isMobile = () => matchMedia('(max-width:900px)').matches;
+function goLive(){ document.body.classList.add('live'); if(isMobile()) setTimeout(()=>$('#stageCard').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'}),60); }
 async function drawNext(){
   S.busy=true; renderFlow();
-  const k=S.picks.length+1, step=S.drawer.next(); const ball=balls.find(b=>b.n===step.ball.n), team=byId[step.ball.teamId];
-  // suspense
-  const sus = reduced?500:(quick?1400:3600); agit=3; const tick=setInterval(()=>tone(300+Math.random()*500,0.05,'square',0.02),90);
-  await sleep(sus); clearInterval(tick); agit=1;
+  const k=S.picks.length+1, first=k===1, step=S.drawer.next(); const ball=balls.find(b=>b.n===step.ball.n), team=byId[step.ball.teamId];
+  setStrip('NOW DRAWING · PICK '+pickLabel(1,k), first?'For the #1 overall pick…':'Drawing…', '', 'wait');
+  // suspense (pick 1.01 gets a long crescendo with the lights down)
+  if(first && !reduced){ document.body.classList.add('spot'); $('#dim').classList.add('on'); }
+  const sus = reduced?500:(quick?(first?2500:1400):(first?8000:3600)); agit=first?2:3;
+  let rolling=true; const t0r=performance.now();
+  (async()=>{ while(rolling){ const p=Math.min(1,(performance.now()-t0r)/sus);
+    if(first) agit=2+2.5*p;
+    tone(260+Math.random()*400+(first?p*500:0),0.05,'square',first?0.015+p*0.035:0.02);
+    await sleep(first?Math.max(28,150-120*p):90); } })();
+  await sleep(sus); rolling=false; agit=1;
   // selected ball glides to centre
-  hl = ball; ball.fx = { t:performance.now(), d:reduced?10:(quick?500:1100), x0:ball.x, y0:ball.y, sc:2.6 };
-  tone(220,0.5,'sawtooth',0.04); await sleep(reduced?10:(quick?600:1250));
-  // reveal
-  $('#rvPick').textContent = 'PICK '+pickLabel(1,k); $('#rvTeam').textContent = team.name; $('#rvMgr').textContent = team.mgr?'@'+team.mgr:'';
-  $('#reveal').classList.add('on'); burst(); fanfare();
-  await sleep(reduced?300:(quick?1100:2800));
+  const glide = reduced?10:(quick?500:(first?1800:1100));
+  hl = ball; ball.fx = { t:performance.now(), d:glide, x0:ball.x, y0:ball.y, sc:first?3.2:2.6 };
+  tone(first?150:220,first?1.2:0.5,'sawtooth',0.04); await sleep(glide+150);
+  // reveal: the name stays on screen until the next pick is drawn
+  setStrip('PICK '+pickLabel(1,k), team.name, team.mgr?'@'+team.mgr:'', 'on');
+  if(first){ await takeover(team); }
+  else { burst(); fanfare(); fireworks(quick?3:5, quick?900:2200); await sleep(reduced?300:(quick?1500:4500)); }
+  document.body.classList.remove('spot'); $('#dim').classList.remove('on');
   // commit to board
   S.picks.push(team.id); justFilled=k; S.round=1; S.entry.partial = S.picks.map(id=>byId[id].name); saveLog();
-  $('#reveal').classList.remove('on'); ball.dying=true; hl=null;
+  ball.dying=true; hl=null;
   balls.forEach(b=>{ if(b.teamId===team.id) b.dying=true; });
   renderTabs(); renderBoard(); renderLegend(); renderLog();
   S.busy=false;
   if(S.picks.length===S.teams.length) await finish(); else renderFlow();
 }
+function takeover(team){
+  return new Promise(res=>{
+    const o=$('#takeover'), tap=$('#toTap'); $('#toTeam').textContent=team.name; $('#toMgr').textContent=team.mgr?'@'+team.mgr:'';
+    tap.style.visibility='hidden'; o.classList.add('on');
+    if(!reduced){ document.body.classList.add('shake'); setTimeout(()=>document.body.classList.remove('shake'),600); }
+    burst(200); bigFanfare(); fireworks(quick?10:30, quick?2500:8000, true);
+    let ready=false; setTimeout(()=>{ ready=true; tap.style.visibility='visible'; }, reduced?200:(quick?1500:4000));
+    const done=()=>{ if(!ready) return; o.classList.remove('on'); o.onclick=null; removeEventListener('keydown',key); res(); };
+    const key=e=>{ if([' ','Enter','Escape'].includes(e.key)){ e.preventDefault(); done(); } };
+    o.onclick=done; addEventListener('keydown',key);
+  });
+}
 async function finish(){
   S.phase='done'; S.entry.status='completed'; S.entry.result=S.picks.map(id=>byId[id].name); S.entry.seed=S.seed; saveLog();
   S.record = { tool:'project-dynasty-lottery', v:1, year:YEAR, mode:S.mode, commit:S.commit, seed:S.seed, entropy:S.entropy,
     order:setup.order.slice(), twoBallWinner:setup.twoBall||null, lottery:S.picks.slice() };
-  burst(160); fanfare(); setTimeout(fanfare,600);
+  burst(160); fanfare(); setTimeout(fanfare,600); fireworks(quick?5:12, quick?1500:4000);
   renderAll(); $('#revealBox').style.display=''; $('#revealBox').open=true;
-  $('#revealBox').scrollIntoView({behavior:reduced?'auto':'smooth', block:'nearest'});
 }
+
+/* ================= FIREWORKS ================= */
+const fxc=$('#fx'), fc=fxc.getContext('2d'); let rockets=[], sparks=[], fxRunning=false, fxLast=0;
+function sizeFx(){ const d=window.devicePixelRatio||1; fxc.width=innerWidth*d; fxc.height=innerHeight*d; fc.setTransform(d,0,0,d,0,0); }
+addEventListener('resize',sizeFx); sizeFx();
+const FW = ['#FFD214','#FF9B00','#FFFFFF','#FF5A4D','#4FC3F7','#69F0AE','#E040FB','#FFE57F'];
+function launch(big){
+  const W=innerWidth, H=innerHeight, ty=H*(0.10+Math.random()*0.35), g=520;
+  rockets.push({x:W*(0.1+Math.random()*0.8), y:H+8, vx:(Math.random()-.5)*80, vy:-Math.sqrt(2*g*(H-ty)), g, big:big&&Math.random()<.5, c:FW[Math.floor(Math.random()*FW.length)]});
+  tone(500+Math.random()*300,0.35,'triangle',0.012);
+  if(!fxRunning){ fxRunning=true; fxLast=performance.now(); requestAnimationFrame(fxLoop); }
+}
+function explode(r){
+  const n = r.big?160:90, c2 = Math.random()<.4 ? FW[Math.floor(Math.random()*FW.length)] : r.c, ring = Math.random()<.25;
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=ring?(r.big?260:190):(30+Math.random()*(r.big?300:210));
+    sparks.push({x:r.x,y:r.y,px:r.x,py:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1+Math.random()*(r.big?1.4:0.9),c:i%2?r.c:c2,tw:Math.random()<.3}); }
+  tone(70+Math.random()*30,0.6,'sine',r.big?0.18:0.1); tone(140,0.15,'square',0.03);
+}
+function fxLoop(now){
+  const dt=Math.min(0.033,(now-fxLast)/1000); fxLast=now;
+  fc.clearRect(0,0,innerWidth,innerHeight); fc.globalCompositeOperation='lighter';
+  for(const r of rockets){ r.x+=r.vx*dt; r.vy+=r.g*dt; r.y+=r.vy*dt;
+    fc.strokeStyle=r.c; fc.lineWidth=2.5; fc.beginPath(); fc.moveTo(r.x,r.y); fc.lineTo(r.x-r.vx*0.04,r.y-r.vy*0.04); fc.stroke();
+    if(r.vy>=-20){ r.dead=true; explode(r); } }
+  rockets=rockets.filter(r=>!r.dead);
+  for(const p of sparks){ p.px=p.x; p.py=p.y; p.vx*=0.975; p.vy=p.vy*0.975+140*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt;
+    const a=Math.max(0,Math.min(1,p.life))*(p.tw&&Math.random()<.5?0.3:1);
+    fc.globalAlpha=a; fc.strokeStyle=p.c; fc.lineWidth=2; fc.beginPath(); fc.moveTo(p.px,p.py); fc.lineTo(p.x,p.y); fc.stroke(); }
+  fc.globalAlpha=1; fc.globalCompositeOperation='source-over';
+  sparks=sparks.filter(p=>p.life>0);
+  if(rockets.length||sparks.length) requestAnimationFrame(fxLoop); else { fxRunning=false; fc.clearRect(0,0,innerWidth,innerHeight); }
+}
+function fireworks(n, span, big){ if(reduced) return; launch(big); for(let i=1;i<n;i++) setTimeout(()=>launch(big), Math.random()*span); }
+function bigFanfare(){ fanfare(); [392,523,659,784].forEach((f,i)=>tone(f,1.6,'sawtooth',0.03,0.6+i*0.02)); [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,0.6,'triangle',0.05,1.1+i*0.12)); }
 
 /* ================= RENDER: REVEAL, LOG, VERIFY ================= */
 function renderReveal(){
