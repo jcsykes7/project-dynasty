@@ -367,9 +367,11 @@ setup.twoBall = setup.twoBall || '';
 if(setup.twoBall && !setup.order.slice(7).includes(setup.twoBall)) setup.twoBall='';
 const saveSetup = () => store('pd-lottery-setup-v1', setup);
 
-let LOG = store('pd-lottery-log-v1') || [];
+// v2: one-time reset of the run log (Dec 2026) to clear an accidental official test draw.
+try{ localStorage.removeItem('pd-lottery-log-v1'); }catch(e){}
+let LOG = store('pd-lottery-log-v2') || [];
 LOG.forEach(e=>{ if(e.status==='committed') e.status='discarded'; else if(e.status==='drawing') e.status='abandoned'; });
-const saveLog = () => store('pd-lottery-log-v1', LOG);
+const saveLog = () => store('pd-lottery-log-v2', LOG);
 
 const S = { phase:'setup', mode:OFFICIAL_LOCKED?'practice':'official', seed:null, commit:null, entropy:'', drawer:null, teams:null, picks:[], entry:null, busy:false, round:1, record:null };
 let snd = true, quick = false;
