@@ -101,6 +101,7 @@
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
   .seg label{padding:7px 12px;font-size:13px;cursor:pointer;color:var(--dim);}
   .seg input{display:none;}
+  .seg label:has(input:disabled:not(:checked)){opacity:.45;cursor:not-allowed;}
   .seg input:checked+span{color:#000;}
   .seg label:has(input:checked){background:var(--gold);color:#000;font-weight:700;}
   .chk{font-size:13px;color:var(--dim);display:inline-flex;gap:6px;align-items:center;cursor:pointer;}
@@ -207,8 +208,8 @@
         <div class="legend" id="legend"></div>
         <div class="controls">
           <span class="seg" id="modeSeg">
-            <label><input type="radio" name="mode" value="official" checked><span>Official</span></label>
-            <label><input type="radio" name="mode" value="practice"><span>Practice</span></label>
+            <label title="Official draws are locked for now"><input type="radio" name="mode" value="official"><span>🔒 Official</span></label>
+            <label><input type="radio" name="mode" value="practice" checked><span>Practice</span></label>
           </span>
           <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
           <label class="chk"><input type="checkbox" id="quick"> Quick</label>
@@ -265,6 +266,8 @@
 "use strict";
 /* ================= CONFIG ================= */
 const YEAR = 2027;
+// Official draws are locked until the commissioner unlocks them. Set to false to allow official draws.
+const OFFICIAL_LOCKED = true;
 const TEAMS = [
   {id:'rhubarb', name:'Rhubarb Rashard',  mgr:'Tink87'},
   {id:'mayeday', name:'Mayeday Parade',   mgr:'jackboyd1616'},
@@ -368,7 +371,7 @@ let LOG = store('pd-lottery-log-v1') || [];
 LOG.forEach(e=>{ if(e.status==='committed') e.status='discarded'; else if(e.status==='drawing') e.status='abandoned'; });
 const saveLog = () => store('pd-lottery-log-v1', LOG);
 
-const S = { phase:'setup', mode:'official', seed:null, commit:null, entropy:'', drawer:null, teams:null, picks:[], entry:null, busy:false, round:1, record:null };
+const S = { phase:'setup', mode:OFFICIAL_LOCKED?'practice':'official', seed:null, commit:null, entropy:'', drawer:null, teams:null, picks:[], entry:null, busy:false, round:1, record:null };
 let snd = true, quick = false;
 
 const lotTeams = () => lotteryTeams(setup.order, setup.twoBall);
@@ -539,7 +542,7 @@ function renderFlow(){
     if(S.mode==='official'){
       h += reasonNeeded ? `<p class="note ${'no'}">An official draw has already been run. A re-run is permanently logged with your reason.</p><input type="text" id="reason" placeholder="Reason for re-run (required)" style="margin-bottom:8px">` : '';
       h += `<button class="btn big" id="go">${reasonNeeded?'Re-run official draw: lock &amp; commit seed':'Lock field &amp; commit seed'}</button><p class="note" style="margin-top:6px">Locks the order and Two-Ball winner, then shows the seed fingerprint to post in the league chat.</p>`;
-    } else h += `<button class="btn big" id="go">Start practice draw</button><p class="note" style="margin-top:6px">Same steps as the official draw (fingerprint, then entropy) but logged as PRACTICE.</p>`;
+    } else h += `<button class="btn big" id="go">Start practice draw</button><p class="note" style="margin-top:6px">Same steps as the official draw (fingerprint, then entropy) but logged as PRACTICE.${OFFICIAL_LOCKED?" Official draws are locked for now.":""}</p>`;
   } else if(S.phase==='committed'){
     h += `<div class="step"><div class="stp"><span class="n">A</span>Post the fingerprint</div>
       <div class="note" style="margin-bottom:6px">Paste this in the league chat <b>before</b> anything else. It locks in the secret seed without revealing it.</div>
@@ -569,6 +572,7 @@ function resetDraw(){ Object.assign(S,{phase:'setup',seed:null,commit:null,entro
   loadMachine(buildPool(lotTeams())); renderAll(); }
 
 async function onMain(){
+  if(OFFICIAL_LOCKED && S.mode==='official') S.mode='practice';
   if(S.phase==='setup'){
     const reason = ($('#reason')||{}).value || '';
     if(S.mode==='official' && usedOfficial()>0 && reason.trim().length<3){ $('#reason').focus(); return; }
@@ -740,7 +744,7 @@ $('#auditGo').onclick=runAudit;
 document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{ if(S.phase==='setup'){ S.mode=r.value; renderFlow(); } else { document.querySelector(`input[name=mode][value=${S.mode}]`).checked=true; } });
 $('#snd').onchange=e=>snd=e.target.checked; $('#quick').onchange=e=>quick=e.target.checked;
 function renderAll(){ renderSetup(); renderTabs(); renderBoard(); renderLegend(); renderFlow(); renderLog(); renderReveal();
-  document.querySelectorAll('input[name=mode]').forEach(r=>r.disabled=S.phase!=='setup'); }
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.disabled=S.phase!=='setup'||(OFFICIAL_LOCKED&&r.value==='official')); }
 $('#yr').textContent=YEAR;
 loadMachine(buildPool(lotTeams()));
 renderAll();
